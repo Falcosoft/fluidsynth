@@ -24,6 +24,11 @@
 #include <algorithm>
 #include <cmath>
 
+#ifdef FLUID_WINXP_COMPAT
+/* Initialize before rendering starts, without a compiler TLS guard on XP. */
+static const fluid_real_t min_fres_ct = fluid_hz2ct(5.f);
+#endif
+
 /* Return the sin/cos table index used for coefficient lookup. */
 template<typename R>
 static inline signed fluid_iir_filter_sincos_index(R fres)
@@ -365,7 +370,9 @@ void fluid_iir_filter_calc(fluid_iir_filter_t *iir_filter,
      * clipping the maximum filter frequency at 0.45*srate, the filter
      * is used as an anti-aliasing filter. */
 
+#ifndef FLUID_WINXP_COMPAT
     static const fluid_real_t min_fres_ct = fluid_hz2ct(5.f);
+#endif
     fres = iir_filter->fres + fres_mod;
     if(fres > max_fres_ct)
     {

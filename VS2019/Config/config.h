@@ -1,4 +1,4 @@
-/* Fixed MSVC 2019 configuration for the SF2/DLS VST runtime.
+/* Fixed MSVC 2017 XP test configuration for the SF2/DLS VST runtime.
    No CMake/configure step is required. This header is shared by Win32/x64.
    POSIX/MinGW-only headers and variable-length arrays are intentionally absent. */
 #ifndef CONFIG_H

@@ -1,117 +1,90 @@
-# FluidSynth 2.6.3: native Visual Studio 2019 SF2/DLS DLL build
+# FluidSynth 2.6.3: Visual Studio 2017 / Windows XP test build
 
-Open `FluidSynth.sln` in Visual Studio 2019 to build the library directly.
-No CMake, project generation, dependency downloads or package manager is
-required. This directory contains the native project, prepared configuration
-headers and the complete GCEM dependency used by the build.
+This experimental branch starts from `vs2019-sf2-only` at
+`29c9d0e88d47e2275947c780ee6f04b024e10dfc`. It keeps the SF2/DLS library
+features and static Microsoft runtime, but targets the native VS 2017 XP toolset.
+The existing `vs2019-sf2-only` branch is unchanged.
 
-## Get this build
+## Build
 
-Select the `vs2019-sf2-only` branch in the Falcosoft/fluidsynth repository and
-use **Code > Download ZIP**, or check out that branch in a local clone:
+1. Check out **vs2017-xp-test**, or download that branch as a ZIP.
+2. Use **Visual Studio 2017 15.9** with Desktop development with C++, the v141
+   compiler libraries and **Windows XP support for C++** (v141_xp / SDK 7.1A).
+3. Open `VS2019/FluidSynth.sln` in VS 2017. The historical directory name is
+   retained to keep the patch small; this branch's project uses **v141_xp**.
+4. Select **Release**, then **Win32** or **x64**, and **Rebuild Solution**.
+   Do not retarget this test to v142 or a Windows 10 SDK.
 
-```console
-git switch vs2019-sf2-only
-```
-
-This branch starts at upstream **v2.6.3**, commit
-`cd8b576ae6d33b805378356e5b33ec9f9c5b2e1b`, the library version selected for the next
-FluidSynth VSTi release. The `VS2019` directory contains the build
-additions; upstream `src`, `include`, `LICENSE`, `AUTHORS` and other files remain
-in their original locations.
-
-The solution is `<repository>/VS2019/FluidSynth.sln`. The project obtains the
-upstream source root from the parent of its own directory, so the clone can
-have any directory name. A separate `Source` directory is not used.
-
-These prepared headers, resource and source list are for **FluidSynth 2.6.3**.
-When updating the upstream version, review them together before publishing new
-DLLs. Tag the exact repository revision used for each binary release.
-
-## Build in the IDE
-
-1. Open `VS2019/FluidSynth.sln` in Visual Studio 2019 (16.11 recommended).
-2. Select **Release** and **Win32** or **x64**.
-3. Build the solution.
-
-Install the normal Desktop development with C++ components, the v142 toolset
-and a Windows 10 SDK. The project selects an installed Windows 10 SDK through
-`WindowsTargetPlatformVersion=10.0`. If Visual Studio asks to retarget, retain
-v142 and select an installed SDK.
-
-Outputs, relative to the repository root:
-
-| Platform | DLL |
-| --- | --- |
-| Win32 | `VS2019/bin/Win32/Release/libfluidsynth-3.dll` |
-| x64 | `VS2019/bin/x64/Release/libfluidsynth-3.dll` |
-
-A matching import library is produced beside each DLL. FluidSynth VSTi loads
-the DLL dynamically and does not need the import library.
-
-## Build from the command line
-
-From a Developer Command Prompt for Visual Studio 2019, run:
+From a native VS 2017 Developer Command Prompt, the existing script builds both:
 
 ```bat
 VS2019\BUILD_ALL.cmd
 ```
 
-The script locates the solution relative to itself and builds both platforms.
-It can also be run from another working directory by supplying its full path.
-Alternatively, from the repository root:
+The script uses Rebuild to avoid reusing objects from a previous toolset.
+Outputs are `VS2019/bin/Win32/Release/libfluidsynth-3.dll` and
+`VS2019/bin/x64/Release/libfluidsynth-3.dll`. Copy the matching DLL beside the
+plugin; the import library is not needed. Keep the two architectures separate.
+No external decoder/runtime DLLs are added. SF2 and native DLS remain enabled.
 
-```bat
-MSBuild VS2019\FluidSynth.sln /t:Build /p:Configuration=Release /p:Platform=Win32 /m
-MSBuild VS2019\FluidSynth.sln /t:Build /p:Configuration=Release /p:Platform=x64 /m
-```
+The project selects SDK version `7.0`, as used by the XP platform toolset, whose
+headers and libraries come from the installed **Windows 7.1A SDK** component.
+Win32 uses WINVER/_WIN32_WINNT=0x0501 and subsystem 5.01; x64 uses 0x0502 and 5.02.
+Both define `FLUID_WINXP_COMPAT`. C++17 and the original optimization options remain.
 
-## Use with FluidSynth VSTi
+## Intended test systems
 
-Copy the matching Win32 or x64 `libfluidsynth-3.dll` beside `FluidSynthVsti.dll`.
-Keep the two architectures in separate plugin directories. Uncompressed SF2
-SoundFonts and native DLS banks are supported; no `sndfile.dll` or separate
-audio-decoder DLL is required.
+- **Win32: Windows XP SP3**, plus current Windows for regression checks.
+- **x64: Windows XP Professional x64 SP2**, plus current Windows for regression checks.
 
-## Build configuration
+The VS 2017 runtime can import `GetLogicalProcessorInformation`, which is absent
+from 32-bit XP SP2. This branch does **not** add support for XP x86 SP2.
 
-The settings extend the standalone VS 2019 SF2-only project with native DLS:
+This is a source test branch, not a claim of verified Windows XP compatibility.
+The uploaded v141_xp DLL failed with error 998 (invalid access to memory location).
+Its static TLS was identified as a compatibility problem, but an XP debugger
+fault address has not established it as the sole cause.
 
-- Native v142 DLL project; Release Win32 and Release x64.
-- Static Microsoft C/C++ runtime (`/MT`).
-- `/O2`, `/Gy`, `/Gw`, `/GL`, `/LTCG`, `/OPT:REF` and `/OPT:ICF`.
-- Explicit C compilation for `.c` files; C++17 for `.cpp` files, including
-  the C++ voice mixer introduced upstream in 2.6.3.
-- Precise floating point, with `/fp:fast` for the IIR implementation as in
-  upstream's MSVC configuration.
-- Win32 uses `/arch:IA32`; Windows target macros are set to Windows 7.
-- Float DSP, C++11 OS abstraction and synthesis threads enabled.
-- Native SF2 and DLS loading, SoundFont stacking, MIDI handling, reverb, chorus and
-  in-memory rendering retained.
-- libsndfile/SF3 decoding, external effects libraries, OpenMP,
-  audio/MIDI device drivers, file output and networking disabled.
-- No FluidSynth standalone command-line player is built.
+## Focused source changes
 
-`Config/config.h` contains the fixed MSVC feature configuration.
-`Config/include` contains the prepared umbrella and version headers normally
-generated by the upstream build. These include directories precede the upstream
-headers. All 56 C/C++ compilation units are read directly from upstream `src`.
+- `src/utils/fluid_sys_cpp11.cpp`: on Windows with `FLUID_WINXP_COMPAT`, replace
+  the compiler `thread_local` map with one `TlsAlloc` key per synth private-data
+  key, using `TlsGetValue`, `TlsSetValue` and `TlsFree`. The four existing
+  `fluid_private_*` functions and their callers retain their interface. Values
+  are borrowed pointers, so no destructor is registered on a host-owned thread.
+  Other builds retain the original upstream implementation.
+- `src/rvoice/fluid_iir_filter_impl.cpp`: under the same test define, compute the
+  existing 5 Hz cutoff constant at module initialization instead of using a lazy
+  local static. The calculation is unchanged, and rendering does not recompute it.
+  This avoids that constant's compiler-generated TLS initialization guard without
+  globally disabling thread-safe static initialization.
+- The optional `fluid_module.cpp` has another compiler TLS variable, but it is
+  excluded from this prepared build. Enabling LADSPA/module loading requires a
+  separate compatibility review.
 
-Visual Studio's local files and the `bin`/`obj` directories are ignored by the
-local `.gitignore`.
+No MIDI, preset selection, rendering algorithm, channel count or Delphi GUI code
+is changed. These two source-file changes are isolated behind the test define
+so normal upstream updates can still be merged, with conflicts reviewed locally.
+The VS project, solution, build script and configuration comment are retargeted
+for this branch only.
+
+## Validate the rebuilt DLL
+
+First check that it loads through the plugin's normal LoadLibrary path on XP SP3.
+Then test repeated plugin load/unload, multiple instances, sample-rate recreation,
+SoundFont loading and playback with one and multiple synthesis CPU cores.
+If loading still fails, capture the first access-violation address/call stack
+inside LoadLibrary. Reinspect imports and static TLS use in the actual rebuilt
+DLL; source changes alone cannot exclude TLS pulled in from compiler libraries.
 
 ## Sources and licenses
 
-FluidSynth's source remains in the repository root:
+Upstream FluidSynth is v2.6.3 (`cd8b576ae6d33b805378356e5b33ec9f9c5b2e1b`).
+The full source remains in the repository root under LGPL 2.1 or later; see
+`../LICENSE` and `../AUTHORS`. The prepared headers and source list are specific
+to this version and must be reviewed when upgrading upstream.
 
-- Upstream version: [v2.6.3](https://github.com/FluidSynth/fluidsynth/tree/v2.6.3).
-- FluidSynth license: GNU LGPL 2.1 or later; see `../LICENSE` and `../AUTHORS`.
-
-The full vendored GCEM tree is in `Dependencies/gcem`:
-
-- Revision: `012ae73c6d0a2cb09ffe86475f5c6fba3926e200`.
-- [GCEM source](https://github.com/kthohr/gcem/tree/012ae73c6d0a2cb09ffe86475f5c6fba3926e200).
-- License: Apache 2.0; its original license and notice files are retained.
-
-This build does not change FluidSynth's C/C++ implementation. The native
-project, fixed headers and vendored dependency are the build additions.
+The vendored GCEM dependency in `Dependencies/gcem` remains at
+`012ae73c6d0a2cb09ffe86475f5c6fba3926e200`, under Apache 2.0; its license and
+notice files are retained. The historical SF2-only directory/branch naming does
+not imply that DLS has been disabled.

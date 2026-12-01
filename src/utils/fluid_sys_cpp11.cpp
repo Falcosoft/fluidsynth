@@ -29,7 +29,17 @@
 static std::mutex atomic_lock;
 fluid_mutex_t _atomic_lock = &atomic_lock;
 
+#if defined(_WIN32) && defined(FLUID_WINXP_COMPAT)
+/* XP cannot allocate compiler TLS for DLLs loaded with LoadLibrary.
+ * One Win32 TLS slot per key keeps the existing opaque private-data API.
+ * Stored values are borrowed pointers, so no thread-exit destructor is needed. */
+struct fluid_win32_private_t
+{
+    DWORD index;
+};
+#else
 static thread_local std::map<fluid_private_t, void *> private_data;
+#endif
 
 
 void fluid_msleep(unsigned int msecs)
@@ -243,6 +253,47 @@ void delete_fluid_cond(fluid_cond_t cond)
     delete static_cast<std::condition_variable *>(cond);
 }
 
+#if defined(_WIN32) && defined(FLUID_WINXP_COMPAT)
+void _fluid_private_init(fluid_private_t *priv)
+{
+    *priv = nullptr;
+    fluid_win32_private_t *key = new(std::nothrow) fluid_win32_private_t;
+    if (key == nullptr)
+    {
+        FLUID_LOG(FLUID_PANIC, "Out of memory on TLS key allocation");
+        return;
+    }
+    key->index = TlsAlloc();
+    if (key->index == TLS_OUT_OF_INDEXES)
+    {
+        delete key;
+        FLUID_LOG(FLUID_PANIC, "No Win32 TLS slots available");
+        return;
+    }
+    *priv = key;
+}
+
+void fluid_private_free(fluid_private_t priv)
+{
+    fluid_win32_private_t *key = static_cast<fluid_win32_private_t *>(priv);
+    if (key == nullptr) return;
+    TlsFree(key->index);
+    delete key;
+}
+
+void *fluid_private_get(fluid_private_t priv)
+{
+    fluid_win32_private_t *key = static_cast<fluid_win32_private_t *>(priv);
+    return key != nullptr ? TlsGetValue(key->index) : nullptr;
+}
+
+void fluid_private_set(fluid_private_t priv, void *value)
+{
+    fluid_win32_private_t *key = static_cast<fluid_win32_private_t *>(priv);
+    if (key != nullptr && !TlsSetValue(key->index, value))
+        FLUID_LOG(FLUID_PANIC, "Failed to store Win32 TLS value");
+}
+#else
 void _fluid_private_init(fluid_private_t *priv)
 {
     *priv = priv;
@@ -262,6 +313,7 @@ void fluid_private_set(fluid_private_t priv, void *value)
 {
     private_data[priv] = value;
 }
+#endif
 
 #if HAVE_CXX_FILESYSTEM
 
