@@ -1,8 +1,9 @@
-# FluidSynth 2.6.3: Visual Studio 2017 / Windows XP test build
+# FluidSynth 2.6.4: Visual Studio 2017 / Windows XP test build
 
-This experimental branch starts from `vs2019-sf2-only` at
+This branch merges upstream **v2.6.4** into the existing XP-compatible build.
+Its original prepared build was based on `vs2019-sf2-only` at
 `29c9d0e88d47e2275947c780ee6f04b024e10dfc`. It keeps the SF2/DLS library
-features and static Microsoft runtime, but targets the native VS 2017 XP toolset.
+features, static Microsoft runtime and native VS 2017 XP toolset.
 The existing `vs2019-sf2-only` branch is unchanged.
 
 ## Build
@@ -40,10 +41,13 @@ Both define `FLUID_WINXP_COMPAT`. C++17 and the original optimization options re
 The VS 2017 runtime can import `GetLogicalProcessorInformation`, which is absent
 from 32-bit XP SP2. This branch does **not** add support for XP x86 SP2.
 
-This is a source test branch, not a claim of verified Windows XP compatibility.
-The uploaded v141_xp DLL failed with error 998 (invalid access to memory location).
-Its static TLS was identified as a compatibility problem, but an XP debugger
-fault address has not established it as the sole cause.
+The author confirmed loading and playback on XP SP3 with the 2.6.3 TLS fix.
+Closing the host also required the plugin-side XP workaround that keeps the DLL
+loaded until process exit; it is available in FluidSynthVSTi's
+[`xp-keep-library-test`](https://github.com/Falcosoft/FluidSynthVSTi/tree/xp-keep-library-test)
+branch. This library update preserves the TLS fix but does not replace that
+plugin-side unload workaround. The 2.6.4 DLL still needs to be rebuilt with
+VS 2017 and tested on Windows XP.
 
 ## Focused source changes
 
@@ -62,9 +66,10 @@ fault address has not established it as the sole cause.
   excluded from this prepared build. Enabling LADSPA/module loading requires a
   separate compatibility review.
 
-No MIDI, preset selection, rendering algorithm, channel count or Delphi GUI code
-is changed. These two source-file changes are isolated behind the test define
-so normal upstream updates can still be merged, with conflicts reviewed locally.
+These two XP-specific source changes do not alter MIDI, preset selection,
+rendering algorithms, channel count or Delphi GUI code. They remain isolated
+behind the test define so normal upstream updates can still be merged, with
+conflicts reviewed locally.
 The VS project, solution, build script and configuration comment are retargeted
 for this branch only.
 
@@ -77,9 +82,37 @@ If loading still fails, capture the first access-violation address/call stack
 inside LoadLibrary. Reinspect imports and static TLS use in the actual rebuilt
 DLL; source changes alone cannot exclude TLS pulled in from compiler libraries.
 
+## Updating from 2.6.3
+
+This update includes upstream's parser/sample-bound checks, interpolation
+optimizations, XG/GM2 Bank Select MSB initialization and SC-88 System Mode Set
+support. No new runtime DLL or newer Windows API is required by these changes.
+The static runtime, XP toolset and both isolated TLS fixes are preserved.
+
+The removed `fluid_interp_coeff_sinc7.cpp` is no longer listed in the Visual
+Studio project or filters. The generated version header and Windows version
+resource report 2.6.4; the DLL filename remains `libfluidsynth-3.dll`.
+
+For FluidSynthVSTi, the new native SC-88 messages reset the core to GS, but plugin
+versions that only recognize GS reset address `40 00 7F` need an additional
+plugin-side change to synchronize their editor/state mirror for SC-88 address
+`00 00 7F`. This branch does not modify the Delphi plugin sources.
+
+## Validation of this update
+
+All 56 upstream regression tests passed on Linux with float samples, native
+DLS, no libsndfile and `SUPPORTS_VLA` disabled to exercise the alloca path used
+by MSVC. The existing vendored GCEM dependency was used. This validates the
+shared source changes, not the Windows-specific TLS implementation or the
+VS 2017 compiler/runtime.
+
+The Visual Studio source/header list, XP toolsets, static runtime, subsystem
+versions and preservation of both TLS fixes were checked separately. No
+MSVC-built 2.6.4 DLL or Windows XP runtime test was available during this review.
+
 ## Sources and licenses
 
-Upstream FluidSynth is v2.6.3 (`cd8b576ae6d33b805378356e5b33ec9f9c5b2e1b`).
+Upstream FluidSynth is v2.6.4 (`38a823746e55b19aa703efaecd5933e214bc2d6f`).
 The full source remains in the repository root under LGPL 2.1 or later; see
 `../LICENSE` and `../AUTHORS`. The prepared headers and source list are specific
 to this version and must be reviewed when upgrading upstream.

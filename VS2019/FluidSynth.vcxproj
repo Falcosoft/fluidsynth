@@ -176,12 +176,6 @@
       <ExceptionHandling>Sync</ExceptionHandling>
       <AdditionalOptions>/bigobj /constexpr:steps100000000 %(AdditionalOptions)</AdditionalOptions>
     </ClCompile>
-    <ClCompile Include="$(FluidSynthSourceDir)src\gentables\fluid_interp_coeff_sinc7.cpp">
-      <CompileAs>CompileAsCpp</CompileAs>
-      <LanguageStandard>stdcpp17</LanguageStandard>
-      <ExceptionHandling>Sync</ExceptionHandling>
-      <AdditionalOptions>/bigobj /constexpr:steps100000000 %(AdditionalOptions)</AdditionalOptions>
-    </ClCompile>
     <ClCompile Include="$(FluidSynthSourceDir)src\utils\fluid_conv.c">
       <CompileAs>CompileAsC</CompileAs>
     </ClCompile>
@@ -451,7 +445,7 @@
   </ItemGroup>
   <Target Name="ValidateFluidSynthSourceLayout" BeforeTargets="PrepareForBuild">
     <Error Condition="!Exists('$(FluidSynthSourceDir)src\synth\fluid_synth.c') Or !Exists('$(FluidSynthSourceDir)include\fluidsynth\synth.h')"
-           Text="Place the VS2019 directory in the root of a FluidSynth v2.6.3 source checkout, beside src and include. See VS2019/README.md." />
+           Text="Place the VS2019 directory in the root of a FluidSynth v2.6.4 source checkout, beside src and include. See VS2019/README.md." />
   </Target>
   <Import Project="$(VCTargetsPath)\Microsoft.Cpp.targets" />
   <ImportGroup Label="ExtensionTargets" />

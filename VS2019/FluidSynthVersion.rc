@@ -1,8 +1,8 @@
 #include "winver.h"
 
 VS_VERSION_INFO VERSIONINFO
-FILEVERSION    2, 6, 3
-PRODUCTVERSION 2, 6, 3, 0
+FILEVERSION    2, 6, 4
+PRODUCTVERSION 2, 6, 4, 0
 #ifdef DEBUG
 FILEFLAGS   VS_FF_DEBUG
 #else
@@ -18,13 +18,13 @@ BEGIN
         BEGIN
             VALUE "CompanyName", "FluidSynth"
             VALUE "FileDescription", "FluidSynth - A Software Synthesizer"
-            VALUE "FileVersion", "2.6.3"
-            VALUE "Full Version", "2.6.3.0"
+            VALUE "FileVersion", "2.6.4"
+            VALUE "Full Version", "2.6.4.0"
             VALUE "InternalName", "FluidSynth"
             VALUE "ProductName", "FluidSynth Library"
             VALUE "LegalCopyright", "Copyright (C) 2003-2026 Peter Hanappe and others. Licensed under the terms of the LGPL v2.1"
             VALUE "OriginalFilename", "libfluidsynth-3.dll"
-            VALUE "ProductVersion", "2.6.3"
+            VALUE "ProductVersion", "2.6.4"
         END
     END
     BLOCK "VarFileInfo"
