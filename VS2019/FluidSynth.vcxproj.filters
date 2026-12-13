@@ -66,9 +66,6 @@
     <ClCompile Include="$(FluidSynthSourceDir)src\gentables\fluid_interp_coeff_linear.cpp">
       <Filter>Source Files\gentables</Filter>
     </ClCompile>
-    <ClCompile Include="$(FluidSynthSourceDir)src\gentables\fluid_interp_coeff_sinc7.cpp">
-      <Filter>Source Files\gentables</Filter>
-    </ClCompile>
     <ClCompile Include="$(FluidSynthSourceDir)src\utils\fluid_conv.c">
       <Filter>Source Files\utils</Filter>
     </ClCompile>
